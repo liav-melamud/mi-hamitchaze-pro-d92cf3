@@ -108,10 +108,11 @@
         API.DISC(r.cx, r.y + r.h - 70, 60, 0xc9962b, 1.5, 0.35);
       }
     });
-    // כפתור חירום
-    API.C(M.BUTTON.x, M.BUTTON.y, 34, 14, 0x777c88, 0, { metalness: 0.5 }, 30);
+    // כפתור חירום (לא במפת הבמה)
+    Z.btn = null;
+    if (M.id !== 'stage') { API.C(M.BUTTON.x, M.BUTTON.y, 34, 14, 0x777c88, 0, { metalness: 0.5 }, 30);
     Z.btn = API.C(M.BUTTON.x, M.BUTTON.y, 22, 12, 0xe02828, 14, { emissive: 0x801010, roughness: 0.3 }, 20);
-    var bl = sprite(label('חירום', '#ffdddd'), 70, 17); bl.position.set(M.BUTTON.x, 52, M.BUTTON.y); add(bl);
+    var bl = sprite(label('חירום', '#ffdddd'), 70, 17); bl.position.set(M.BUTTON.x, 52, M.BUTTON.y); add(bl); }
     // פתחי אוורור
     M.VENTS.forEach(function (v) {
       API.B(v.x - 23, v.y - 15, 46, 30, 5, 0x20242e, 0, { metalness: 0.7, roughness: 0.4 });
@@ -382,7 +383,50 @@
   var TYPE_OF = { U: 'engine', D: 'engine', R: 'reactor', M: 'med', F: 'cafe', W: 'weapons', O: 'oxygen', SE: 'sec', EL: 'elec', A: 'admin', N: 'nav', T: 'storage', C: 'comms', SH: 'shield', HB: 'beds', LB: 'lab', MH: 'round', GH: 'greenhouse', DR: 'drill', SC: 'sec2', HT: 'boiler', OB: 'obs', GR: 'garage', GN: 'gen', ST: 'icecrates', RD: 'radar' };
   var rot = function (m, f) { return function (t) { f(m, t); }; };
 
+  // במת הפסטיגל: במה מוגבהת, מסך LED ענק, מסלול הליכה, טרוס אורות, קהל ומאחורי הקלעים
+  function stageProps(k, r, A) {
+    var X = r.x, Y = r.y, W = r.w, H = r.h, cx = r.cx, cols = [0xff4d6d, 0xffd23f, 0x3aa0ff, 0xa05cff, 0x3ddc84];
+    if (k === 'S') {
+      A.B(X + 10, Y + 30, W - 20, 450, 1.2, 0x2a1646, 0.4, { metalness: 0.7, roughness: 0.18 }); // הבמה הזוהרת
+      A.B(cx - 80, Y + 480, 160, 330, 1.2, 0x2a1646, 0.4, { metalness: 0.7, roughness: 0.18 }); // המסלול אל הקהל
+      for (var s = 0; s < 2; s++) { A.GL(cx - 80 + s * 158, Y + 480, 2, 330, 1.6, 0x58e6ff, 0.5); }
+      A.GL(X + 10, Y + 478, W - 20, 3, 1.6, 0xff4dd2, 0.5); A.GL(X + 10, Y + 30, W - 20, 3, 1.6, 0x58e6ff, 0.5);
+      // מסך LED ענק בגב הבמה (עמודות מאזנים) + שני מסכים בצדדים
+      A.B(X + 190, Y + 8, W - 380, 14, 120, 0x0a0a14, 0);
+      var bars = [], nb = 30, bw = (W - 420) / nb;
+      for (var i = 0; i < nb; i++) { var b = A.GL(X + 205 + i * bw, Y + 22, bw - 3, 2, 100, cols[i % 5], 8); bars.push(b); }
+      A.anim(function (t) { for (var j = 0; j < bars.length; j++) { var h = 0.35 + 0.65 * Math.abs(Math.sin(t / 420 + j * 0.55)); bars[j].scale.y = h; bars[j].position.y = 8 + 50 * h; } });
+      var sl = A.sprite(A.label('TOP SECRET פסטיגל', '#ffffff', true), 330, 72); sl.position.set(cx, 150, Y + 30); A.add(sl);
+      [[X + 20, -1], [X + W - 150, 1]].forEach(function (q) { A.B(q[0], Y + 30, 130, 16, 110, 0x0c0c18, 0); var sc = A.GL(q[0] + 8, Y + 46, 114, 2, 94, q[1] < 0 ? 0xa05cff : 0x3aa0ff, 8); A.anim(function (t) { sc.scale.y = 0.7 + 0.3 * Math.sin(t / 300 + q[1]); }); });
+      // טרוס אורות מעל הבמה עם זרקורים
+      A.B(X + 90, Y + 230, W - 180, 5, 5, 0x6d7384, 132); A.B(X + 90, Y + 380, W - 180, 5, 5, 0x6d7384, 132);
+      A.B(X + 90, Y + 230, 5, 155, 5, 0x6d7384, 132); A.B(X + W - 95, Y + 230, 5, 155, 5, 0x6d7384, 132);
+      var lamps = [];
+      for (i = 0; i < 14; i++) { var lx = X + 130 + i * ((W - 260) / 13), ly = i % 2 ? 230 : 380; lamps.push(A.GL(lx - 7, Y + ly - 5, 14, 14, 10, cols[i % 5], 120)); }
+      A.anim(function (t) { for (var j = 0; j < lamps.length; j++) lamps[j].material.color.setHex(cols[(j + Math.floor(t / 500)) % 5]); });
+      // כתמי אור נעים על הרצפה
+      for (i = 0; i < 6; i++) (function (n) { var d = A.DISC(cx, Y + 250, 55, cols[n % 5], 1.9, 0.22); A.anim(function (t) { d.position.x = cx + Math.sin(t / 1300 + n * 1.1) * (W / 2 - 160); d.position.z = Y + 250 + Math.cos(t / 1700 + n) * 120; }); })(i);
+      // רמקולים
+      [X + 30, X + W - 70].forEach(function (x) { A.B(x, Y + 300, 40, 40, 70, 0x14141c, 0); A.C(x + 20, Y + 342, 11, 3, 0x2b2b38, 52); A.C(x + 20, Y + 342, 7, 3, 0x2b2b38, 24); });
+      // קהל: גרמי מדרגות עם אנשים
+      for (var row = 0; row < 4; row++) {
+        var ry = Y + 560 + row * 74; A.B(X + 14, ry, W - 28, 52, 4 + row * 8, 0x1d1530, 0);
+        for (var x = X + 40; x < X + W - 40; x += 36) { if (Math.abs(x - cx) < 100) continue; var hue = [0xe9a26b, 0xc47d4f, 0xf0c8a0, 0x8a5a3a][(row + (x / 36 | 0)) % 4]; var hd = A.S(x + (row % 2) * 12, ry + 24, 9, hue, 16 + row * 8); A.B(x - 7 + (row % 2) * 12, ry + 14, 14, 18, 14, [0x4a6edb, 0xdb4a6e, 0x4adb8e, 0x8a4adb][(row + (x / 36 | 0)) % 4], 4 + row * 8); }
+      }
+      // קולות הקהל: שרשרת אורות קטנה בשורה הראשונה
+      for (x = X + 40; x < X + W - 40; x += 70) A.GL(x, Y + 556, 3, 3, 3, cols[(x / 70 | 0) % 5], 6);
+    } else if (k === 'L') { // מאחורי הקלעים: ארגזי ציוד, מתלה בגדים, מדרגה למסלול
+      [[30, 40, 70, 50, 38], [110, 40, 60, 50, 52], [30, 100, 50, 40, 30]].forEach(function (c) { A.B(r.x + c[0], r.y + c[1], c[2], c[3], c[4], 0x2c3350, 0, { metalness: 0.5 }); A.B(r.x + c[0], r.y + c[1] + c[3] - 3, c[2], 3, c[4] - 6, 0xc9c9d6, 3); });
+      A.B(r.x + 200, r.y + 40, 6, 6, 80, 0x888, 0); A.B(r.x + 200, r.y + 40, 6, 90, 6, 0x888, 80);
+      ['#ff4d6d', '#ffd23f', '#3aa0ff', '#a05cff', '#3ddc84'].forEach(function (c, i) { A.B(r.x + 204 + 0, r.y + 50 + i * 16, 14, 8, 44, parseInt(c.slice(1), 16), 30); });
+      var gl = A.GL(r.x + 130, r.y + 230, 120, 3, 6, 0xffffff, 60); A.anim(function (t) { gl.material.color.setHex(Math.sin(t / 400) > 0 ? 0xff4d6d : 0x3aa0ff); });
+    } else if (k === 'R') { // חדר איפור: שולחנות עם מראות ונורות
+      for (var q = 0; q < 3; q++) { var tx = r.x + 30 + q * 82; A.B(tx, r.y + 30, 64, 24, 22, 0x6b4b33, 0); A.B(tx + 4, r.y + 20, 56, 4, 38, 0xdfe9ff, 24, { metalness: 0.9, roughness: 0.05 }); for (var bi = 0; bi < 5; bi++) A.GL(tx + 4 + bi * 12, r.y + 18, 5, 3, 5, 0xfff2b0, 64); A.C(tx + 32, r.y + 80, 11, 14, 0x2d3350, 0); }
+    }
+  }
+
   Z.roomProps = function (k, r, A, idx, fallback) {
+    if (window.MAP && window.MAP.id === 'stage') return stageProps(k, r, A);
     var X = r.x, Y = r.y, type = r.type || TYPE_OF[k] || fallback, cx = r.cx, cy = r.cy;
     var glow = function (t) { return 0.6 + 0.4 * Math.sin(t / 300); };
     var screens = function (x, y, n, step, w, cols) { for (var i = 0; i < n; i++) { A.B(x + i * step, y, w, 30, 26, 0x3b4255, 0, {}); var s = A.GL(x + i * step + 4, y + 8, w - 8, 3, 18, cols[i % cols.length], 26); } };

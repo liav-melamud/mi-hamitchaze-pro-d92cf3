@@ -108,10 +108,11 @@
         API.DISC(r.cx, r.y + r.h - 70, 60, 0xc9962b, 1.5, 0.35);
       }
     });
-    // כפתור חירום
-    API.C(M.BUTTON.x, M.BUTTON.y, 34, 14, 0x777c88, 0, { metalness: 0.5 }, 30);
+    // כפתור חירום (לא במפת הבמה)
+    Z.btn = null;
+    if (M.id !== 'stage') { API.C(M.BUTTON.x, M.BUTTON.y, 34, 14, 0x777c88, 0, { metalness: 0.5 }, 30);
     Z.btn = API.C(M.BUTTON.x, M.BUTTON.y, 22, 12, 0xe02828, 14, { emissive: 0x801010, roughness: 0.3 }, 20);
-    var bl = sprite(label('חירום', '#ffdddd'), 70, 17); bl.position.set(M.BUTTON.x, 52, M.BUTTON.y); add(bl);
+    var bl = sprite(label('חירום', '#ffdddd'), 70, 17); bl.position.set(M.BUTTON.x, 52, M.BUTTON.y); add(bl); }
     // פתחי אוורור
     M.VENTS.forEach(function (v) {
       API.B(v.x - 23, v.y - 15, 46, 30, 5, 0x20242e, 0, { metalness: 0.7, roughness: 0.4 });
